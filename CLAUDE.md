@@ -62,6 +62,28 @@ The mechanical-looking hunks are where mistakes actually happened:
 - The `h` command list lives in a `format!` with a fixed count of `{}` — adding
   `must-login` requires extending the format string.
 
+### Dec 2026 merge (v1.1.17-8) — 15 upstream commits
+
+- Upstream deleted `CLAUDE.md`; keep ours.
+- `Cargo.toml`: keep the fork's vendored `openssl` line, take upstream's
+  `tokio-tungstenite`/`tungstenite` **0.29** (+ `tempfile`). The 0.17 pin came from the
+  shared base, not the fork.
+- tungstenite 0.29: `Message::Binary` takes `Bytes`, so `Sink::send`'s `Wss` arm needs
+  `Bytes::from(bytes)` (no conflict marker — only the compiler finds it).
+- `handle_register_pk` is the fork's extraction of upstream's inline RegisterPk arm: port
+  upstream changes to that arm into the helper by hand (this time
+  `id.len() > MAX_PEER_ID_LEN`). Keep the fork's `send_to_sink` (`sink.send(&msg)`).
+- TCP accept path: upstream's `framed.codec_mut().set_max_packet_length(*MAX_MESSAGE)`
+  plus the fork's `Sink::Tss`, key exchange and decrypt loop.
+
+### Building locally
+
+`hbb_common` is also a build-dependency, so a host-side `openssl-sys` is built
+**without** the vendored feature and needs system OpenSSL (`libssl-dev` + `pkg-config`;
+GitHub's runner has them). Without them, build OpenSSL from the `openssl-src` crate's
+sources (`./Configure no-shared no-tests no-legacy no-module no-dso no-docs`) and set
+`OPENSSL_DIR` + `OPENSSL_STATIC=1`. Then `cargo test` (31 tests as of v1.1.17-8).
+
 ## Deployment
 
 Runs as hbbs and hbbr on the Linode relay (`ssh rustdesk-relay`), compose at
